@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bingo da Família</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+
+  :root {
+    --B: #ef4444;
+    --I: #f97316;
+    --N: #22c55e;
+    --G: #3b82f6;
+    --O: #a855f7;
+    --gold: #facc15;
+    --gold-dark: #eab308;
+    --bg-1: #1e1b4b;
+    --bg-2: #312e81;
+    --bg-3: #0f172a;
+    --glass: rgba(255, 255, 255, 0.09);
+    --glass-border: rgba(255, 255, 255, 0.18);
+    --text: #f8fafc;
+    --muted: #cbd5e1;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(circle at 15% 10%, rgba(168, 85, 247, 0.35), transparent 40%),
+      radial-gradient(circle at 85% 15%, rgba(59, 130, 246, 0.3), transparent 42%),
+      radial-gradient(circle at 50% 95%, rgba(234, 179, 8, 0.16), transparent 45%),
+      linear-gradient(155deg, var(--bg-2) 0%, var(--bg-1) 52%, var(--bg-3) 100%);
+    background-attachment: fixed;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Barra superior */
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 16px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-size: clamp(1.35rem, 3vw, 2rem);
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    text-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+  }
+
+  .brand-letters {
+    display: inline-flex;
+    gap: 3px;
+  }
+
+  .brand-letters span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.45em;
+    height: 1.45em;
+    border-radius: 50%;
+    font-size: 0.78em;
+    color: #fff;
+    box-shadow: inset -2px -3px 6px rgba(0,0,0,0.3), 0 3px 8px rgba(0,0,0,0.35);
+  }
+  .brand-letters span:nth-child(1) { background: var(--B); }
+  .brand-letters span:nth-child(2) { background: var(--I); }
+  .brand-letters span:nth-child(3) { background: var(--N); }
+  .brand-letters span:nth-child(4) { background: var(--G); }
+  .brand-letters span:nth-child(5) { background: var(--O); }
+
+  .tabs {
+    display: inline-flex;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid var(--glass-border);
+    border-radius: 999px;
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .tab-btn {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-weight: 700;
+    font-size: 0.98rem;
+    padding: 8px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.18s, color 0.18s, transform 0.1s;
+    box-shadow: none;
+  }
+
+  .tab-btn.active {
+    background: linear-gradient(180deg, #fde047, #f59e0b);
+    color: #1e1b4b;
+    box-shadow: 0 3px 10px rgba(245, 158, 11, 0.35);
+  }
+
+  .top-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  /* Botões genéricos */
+  button {
+    font: inherit;
+    cursor: pointer;
+    border: 0;
+    border-radius: 14px;
+    padding: 10px 16px;
+    font-weight: 700;
+    font-size: 0.98rem;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    transition: transform 0.12s, background 0.15s, opacity 0.15s;
+  }
+
+  button:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.22);
+  }
+
+  button:active:not(:disabled) {
+    transform: translateY(2px) scale(0.98);
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-danger {
+    background: rgba(239, 68, 68, 0.85);
+    border-color: rgba(255, 255, 255, 0.22);
+  }
+  .btn-danger:hover:not(:disabled) { background: #dc2626; }
+
+  .btn-primary {
+    background: linear-gradient(180deg, #38bdf8, #2563eb);
+    border-color: rgba(255, 255, 255, 0.28);
+  }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+
+  .btn-gold {
+    background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+    color: #1e1b4b;
+    border-color: #fef08a;
+  }
+  .btn-gold:hover:not(:disabled) { filter: brightness(1.06); }
+
+  /* Seções */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* Layout do Jogo */
+  .game-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 4px 16px 24px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+
+  .card {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 22px;
+    padding: 16px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    backdrop-filter: blur(8px);
+  }
+
+  /* Coluna esquerda: Sorteador */
+  .stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .ball-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .ball-wrap {
+    width: min(62vw, 260px);
+    height: min(62vw, 260px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .ball {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    background:
+      radial-gradient(circle at 30% 25%, rgba(255,255,255,0.75) 0%, rgba(255,255,255,0) 26%),
+      radial-gradient(circle at 68% 78%, rgba(0,0,0,0.42) 0%, transparent 45%),
+      var(--c, #6366f1);
+    box-shadow:
+      inset -12px -16px 28px rgba(0, 0, 0, 0.35),
+      inset 6px 6px 14px rgba(255, 255, 255, 0.32),
+      0 14px 34px rgba(0, 0, 0, 0.45),
+      0 0 28px color-mix(in srgb, var(--c, #6366f1) 45%, transparent);
+    transition: background-color 0.25s;
+  }
+
+  .ball-inner {
+    width: 68%;
+    height: 68%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffffff, #e2e8f0);
+    color: #0f172a;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    box-shadow: inset 0 2px 10px rgba(0,0,0,0.22), 0 0 0 4px rgba(255,255,255,0.45);
+  }
+
+  .ball-letter {
+    font-size: clamp(1.3rem, 4.5vw, 2.1rem);
+    font-weight: 900;
+    color: var(--c, #4f46e5);
+    letter-spacing: 1px;
+  }
+
+  .ball-num {
+    font-size: clamp(3.2rem, 13vw, 5.4rem);
+    font-weight: 900;
+    letter-spacing: -2px;
+    margin-top: -2px;
+  }
+
+  .current-badge {
+    font-size: clamp(1.1rem, 2.5vw, 1.45rem);
+    font-weight: 800;
+    color: var(--gold);
+    min-height: 1.5em;
+    letter-spacing: 0.5px;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.45);
+  }
+
+  /* Botão SORTEAR gigante */
+  #sortear {
+    width: 100%;
+    max-width: 440px;
+    font-size: clamp(1.6rem, 6vw, 2.45rem);
+    font-weight: 900;
+    padding: 18px 24px;
+    border-radius: 20px;
+    letter-spacing: 3px;
+    background: linear-gradient(180deg, #fef08a 0%, #facc15 35%, #f59e0b 100%);
+    color: #1e1b4b;
+    border: 2px solid #fef9c3;
+    box-shadow: 0 7px 0 #b45309, 0 12px 26px rgba(245, 158, 11, 0.4);
+    transition: transform 0.1s, box-shadow 0.1s, filter 0.15s;
+  }
+
+  #sortear:hover:not(:disabled) {
+    filter: brightness(1.05);
+  }
+
+  #sortear:active:not(:disabled) {
+    transform: translateY(5px);
+    box-shadow: 0 2px 0 #b45309, 0 5px 12px rgba(245, 158, 11, 0.35);
+  }
+
+  #sortear:disabled {
+    box-shadow: 0 4px 0 #475569;
+  }
+
+  /* Progresso e Últimos 5 */
+  .progress-box {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .stats-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .stats-row strong {
+    color: #fff;
+    font-size: 1.25rem;
+  }
+
+  .progress-bar {
+    width: 100%;
+    height: 10px;
+    background: rgba(15, 23, 42, 0.6);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--B), var(--I), var(--N), var(--G), var(--O));
+    transition: width 0.35s ease;
+  }
+
+  .last-box {
+    width: 100%;
+    text-align: center;
+  }
+
+  .last-title {
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+
+  .last-list {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 44px;
+    align-items: center;
+  }
+
+  .chip {
+    min-width: 74px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-weight: 900;
+    font-size: 1.15rem;
+    background: var(--c);
+    color: #fff;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.32);
+  }
+
+  .chip:first-child {
+    transform: scale(1.1);
+    box-shadow: 0 0 16px var(--c), 0 4px 12px rgba(0, 0, 0, 0.4);
+  }
+
+  .stage-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+  }
+
+  /* Quadro dos 75 números */
+  .board-card {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    flex: 1;
+  }
+
+  .col {
+    display: grid;
+    grid-template-rows: auto repeat(15, minmax(30px, 1fr));
+    gap: 4px;
+  }
+
+  .col-head {
+    text-align: center;
+    font-weight: 900;
+    font-size: clamp(1.2rem, 2.4vw, 1.85rem);
+    background: var(--c);
+    color: #fff;
+    border-radius: 10px;
+    padding: 4px 0;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+    text-shadow: 0 2px 4px rgba(0,0,0,0.25);
+  }
+
+  .cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: clamp(0.95rem, 1.9vw, 1.45rem);
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.42);
+    color: rgba(248, 250, 252, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    transition: background 0.25s, color 0.25s, transform 0.2s, box-shadow 0.25s;
+  }
+
+  .cell.on {
+    background: var(--c);
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--c) 75%, transparent);
+    text-shadow: 0 1px 3px rgba(0,0,0,0.35);
+  }
+
+  .cell.latest {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 3px #fef08a, 0 0 18px var(--c);
+    z-index: 1;
+  }
+
+  /* Desktop / TV: tudo cabe em 100vh sem scroll! */
+  @media (min-width: 960px) {
+    body.tv-fit {
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    body.tv-fit .view.active#view-jogo {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+    }
+
+    .game-layout {
+      grid-template-columns: minmax(340px, 430px) 1fr;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      padding: 4px 20px 16px;
+    }
+
+    .stage, .board-card {
+      min-height: 0;
+      height: 100%;
+    }
+
+    .ball-wrap {
+      width: min(26vh, 240px);
+      height: min(26vh, 240px);
+    }
+
+    .col {
+      grid-template-rows: auto repeat(15, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .cell {
+      font-size: clamp(0.95rem, 2.2vh, 1.75rem);
+    }
+  }
+
+  @media (min-width: 1700px) {
+    html { font-size: 19px; }
+  }
+
+  /* Overlay central de sorteio (número bem grande no centro da tela) */
+  .draw-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.82);
+    backdrop-filter: blur(8px);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    z-index: 50;
+    padding: 20px;
+  }
+
+  .draw-overlay.show {
+    display: flex;
+    animation: fadeIn 0.2s ease-out;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .overlay-stage {
+    position: relative;
+    width: min(76vw, 380px);
+    height: min(76vw, 380px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .orbit-ring {
+    position: absolute;
+    inset: -14px;
+    border-radius: 50%;
+    border: 6px dashed rgba(250, 204, 21, 0.75);
+    opacity: 0;
+  }
+
+  .draw-overlay.spinning .orbit-ring {
+    opacity: 1;
+    animation: orbitSpin 0.9s linear infinite;
+  }
+
+  @keyframes orbitSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .big-ball {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+      radial-gradient(circle at 28% 24%, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0) 28%),
+      radial-gradient(circle at 70% 78%, rgba(0,0,0,0.45) 0%, transparent 48%),
+      var(--c, #6366f1);
+    box-shadow:
+      inset -16px -22px 36px rgba(0,0,0,0.38),
+      0 20px 55px rgba(0,0,0,0.55),
+      0 0 60px color-mix(in srgb, var(--c, #6366f1) 65%, transparent);
+  }
+
+  .draw-overlay.spinning .big-ball {
+    animation: wobble 0.28s ease-in-out infinite;
+  }
+
+  .draw-overlay.revealed .big-ball {
+    animation: popReveal 0.45s cubic-bezier(0.22, 1.35, 0.36, 1);
+  }
+
+  @keyframes wobble {
+    0%, 100% { transform: translateY(0) scale(0.95) rotate(-5deg); }
+    50% { transform: translateY(-10px) scale(1.03) rotate(5deg); }
+  }
+
+  @keyframes popReveal {
+    0% { transform: scale(0.6); }
+    65% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+  }
+
+  .big-ball .ball-letter {
+    font-size: clamp(2rem, 8vw, 3.4rem);
+  }
+
+  .big-ball .ball-num {
+    font-size: clamp(5rem, 22vw, 9rem);
+  }
+
+  .overlay-label {
+    font-size: clamp(1.6rem, 5vw, 2.8rem);
+    font-weight: 900;
+    color: var(--gold);
+    text-shadow: 0 4px 16px rgba(0,0,0,0.6);
+    letter-spacing: 2px;
+    text-align: center;
+  }
+
+  .overlay-hint {
+    font-size: 0.95rem;
+    color: var(--muted);
+  }
+
+  /* Confetes simples em CSS puro */
+  .confetti-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 55;
+  }
+
+  .confetti {
+    position: absolute;
+    top: -16px;
+    width: 10px;
+    height: 16px;
+    border-radius: 3px;
+    animation: fall 1.8s ease-out forwards;
+  }
+
+  @keyframes fall {
+    0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(105vh) rotate(540deg); opacity: 0; }
+  }
+
+  /* Aba de Cartelas */
+  .cartelas-wrap {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 4px 16px 40px;
+  }
+
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .control-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .stepper {
+    display: inline-flex;
+    align-items: center;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .stepper button {
+    border: 0;
+    border-radius: 0;
+    padding: 8px 14px;
+    font-size: 1.2rem;
+    background: transparent;
+  }
+
+  .stepper input {
+    width: 56px;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    font-size: 1.15rem;
+    font-weight: 800;
+    text-align: center;
+    outline: none;
+  }
+
+  select {
+    font: inherit;
+    font-weight: 700;
+    font-size: 0.98rem;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--glass-border);
+    background: #1e293b;
+    color: #fff;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 16px;
+    color: var(--muted);
+    font-size: 1.1rem;
+  }
+
+  .cartelas-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 18px;
+    margin-top: 18px;
+  }
+
+  .cart {
+    background: #fff;
+    color: #000;
+    border: 3px solid #000;
+    border-radius: 12px;
+    padding: 12px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  }
+
+  .cart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 0.92rem;
+    font-weight: 800;
+  }
+
+  .cart-name {
+    flex: 1;
+    border-bottom: 1.5px solid #000;
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: #333;
+    padding-bottom: 1px;
+  }
+
+  .cart table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  .cart th, .cart td {
+    border: 2px solid #000;
+    text-align: center;
+    height: 44px;
+    font-size: 1.45rem;
+    font-weight: 900;
+  }
+
+  .cart th {
+    background: #e5e7eb;
+    color: #000;
+    font-size: 1.55rem;
+    letter-spacing: 1px;
+  }
+
+  .cart td.free {
+    font-size: 1.9rem;
+    background: #f3f4f6;
+  }
+
+  /* Modal de confirmação */
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.78);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 80;
+    padding: 16px;
+  }
+
+  .modal.show { display: flex; }
+
+  .modal-box {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 20px;
+    padding: 24px;
+    max-width: 420px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  }
+
+  .modal-box h3 {
+    margin: 0 0 8px;
+    font-size: 1.35rem;
+  }
+
+  .modal-box p {
+    margin: 0 0 20px;
+    color: var(--muted);
+    font-size: 1.05rem;
+    line-height: 1.45;
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #0f172a;
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.25);
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-weight: 700;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 90;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Impressão: somente cartelas em P&B legível, sem folha em branco no final */
+  #print-area { display: none; }
+
+  @media print {
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+
+    html, body {
+      background: #fff !important;
+      color: #000 !important;
+      height: auto !important;
+      overflow: visible !important;
+    }
+
+    body > *:not(#print-area) {
+      display: none !important;
+    }
+
+    #print-area {
+      display: block !important;
+      width: 100%;
+    }
+
+    #print-area .cart {
+      border: 2.5px solid #000;
+      border-radius: 0;
+      box-shadow: none;
+      margin: 0 auto;
+      break-inside: avoid;
+      page-break-inside: avoid;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* 1 cartela por página */
+    #print-area.um .cart {
+      width: 170mm;
+      padding: 8mm;
+      margin-top: 22mm;
+    }
+    #print-area.um .cart:not(:last-child) {
+      break-after: page;
+      page-break-after: always;
+    }
+    #print-area.um .cart-header {
+      font-size: 14pt;
+      margin-bottom: 5mm;
+    }
+    #print-area.um .cart th,
+    #print-area.um .cart td {
+      height: 26mm;
+      font-size: 30pt;
+      border: 2px solid #000;
+    }
+    #print-area.um .cart td.free {
+      font-size: 34pt;
+    }
+
+    /* 2 cartelas por página (2 x ~122mm + 8mm = ~252mm <= 277mm úteis do A4) */
+    #print-area.dois .cart {
+      width: 158mm;
+      padding: 5mm;
+      margin-bottom: 8mm;
+    }
+    #print-area.dois .cart:nth-child(2n) {
+      margin-bottom: 0;
+    }
+    #print-area.dois .cart:nth-child(2n):not(:last-child) {
+      break-after: page;
+      page-break-after: always;
+    }
+    #print-area.dois .cart-header {
+      font-size: 11pt;
+      margin-bottom: 3mm;
+    }
+    #print-area.dois .cart th,
+    #print-area.dois .cart td {
+      height: 17mm;
+      font-size: 22pt;
+      border: 1.8px solid #000;
+    }
+    #print-area.dois .cart td.free {
+      font-size: 26pt;
+    }
+
+    #print-area .cart th {
+      background: #e5e7eb !important;
+      color: #000 !important;
+    }
+    #print-area .cart td.free {
+      background: #f3f4f6 !important;
+    }
+  }
+</style>
+</head>
+<body class="tv-fit">
+  <header class="topbar">
+    <h1 class="brand">
+      <span class="brand-letters" aria-hidden="true">
+        <span>B</span><span>I</span><span>N</span><span>G</span><span>O</span>
+      </span>
+      <span>da Família</span>
+    </h1>
+
+    <nav class="tabs" aria-label="Navegação">
+      <button class="tab-btn active" id="tab-jogo" type="button">🎲 Jogo</button>
+      <button class="tab-btn" id="tab-cartelas" type="button">🎟️ Cartelas</button>
+    </nav>
+
+    <div class="top-actions">
+      <button id="voz" type="button" title="Ligar ou desligar a voz e sons">🔊 Voz: ligada</button>
+      <button id="novo" class="btn-danger" type="button">Novo jogo</button>
+    </div>
+  </header>
+
+  <!-- ABA 1: JOGO -->
+  <section class="view active" id="view-jogo">
+    <main class="game-layout">
+      <section class="card stage">
+        <div class="ball-area">
+          <div class="ball-wrap">
+            <div class="ball" id="ball" style="--c:#6366f1" aria-live="polite">
+              <div class="ball-inner">
+                <span class="ball-letter" id="bl">BINGO</span>
+                <span class="ball-num" id="bn">--</span>
+              </div>
+            </div>
+          </div>
+          <div class="current-badge" id="current-badge">Pronto para começar!</div>
+        </div>
+
+        <button id="sortear" type="button">SORTEAR</button>
+
+        <div class="progress-box">
+          <div class="stats-row">
+            <span>Chamados: <strong id="total">0</strong> de 75</span>
+            <span>Faltam: <strong id="restam">75</strong></span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+        </div>
+
+        <div class="last-box">
+          <div class="last-title">Últimos 5 números</div>
+          <div class="last-list" id="last"></div>
+        </div>
+
+        <div class="stage-actions">
+          <button id="repetir" type="button" disabled>🔁 Repetir número</button>
+        </div>
+      </section>
+
+      <section class="card board-card" aria-label="Quadro de números de 1 a 75">
+        <div class="board" id="board"></div>
+      </section>
+    </main>
+  </section>
+
+  <!-- ABA 2: CARTELAS -->
+  <section class="view" id="view-cartelas">
+    <div class="cartelas-wrap">
+      <div class="card">
+        <div class="controls-bar">
+          <div class="control-group">
+            <label for="qtd" style="font-weight:700">Quantidade (1 a 20):</label>
+            <div class="stepper">
+              <button type="button" id="qtd-menos" aria-label="Diminuir quantidade">−</button>
+              <input type="number" id="qtd" min="1" max="20" value="4">
+              <button type="button" id="qtd-mais" aria-label="Aumentar quantidade">+</button>
+            </div>
+            <button type="button" id="gerar" class="btn-gold">✨ Gerar cartelas</button>
+          </div>
+
+          <div class="control-group">
+            <label for="porpag" style="font-weight:700">Impressão:</label>
+            <select id="porpag">
+              <option value="dois">2 por página (A4)</option>
+              <option value="um">1 por página (A4)</option>
+            </select>
+            <button type="button" id="imprimir" class="btn-primary">🖨️ Imprimir cartelas</button>
+          </div>
+        </div>
+
+        <div id="folha"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Overlay central de sorteio -->
+  <div class="draw-overlay" id="draw-overlay" role="dialog" aria-modal="true" aria-label="Número sorteado">
+    <div class="overlay-stage">
+      <div class="orbit-ring"></div>
+      <div class="big-ball" id="big-ball" style="--c:#6366f1">
+        <div class="ball-inner">
+          <span class="ball-letter" id="obl">?</span>
+          <span class="ball-num" id="obn">--</span>
+        </div>
+      </div>
+    </div>
+    <div class="overlay-label" id="overlay-label">Sorteando...</div>
+    <div class="overlay-hint" id="overlay-hint"></div>
+  </div>
+  <div class="confetti-layer" id="confetti-layer"></div>
+
+  <!-- Área exclusiva de impressão -->
+  <div id="print-area"></div>
+
+  <!-- Modal de confirmação -->
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-box">
+      <h3 id="modal-title">Começar novo jogo?</h3>
+      <p id="mtxt">Todos os números já sorteados serão apagados. Suas cartelas geradas serão mantidas.</p>
+      <div class="modal-actions">
+        <button id="nao" type="button">Cancelar</button>
+        <button id="sim" type="button" class="btn-danger">Sim, começar novo jogo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  var LETRAS = ["B", "I", "N", "G", "O"];
+  var CORES = { B: "#ef4444", I: "#f97316", N: "#22c55e", G: "#3b82f6", O: "#a855f7" };
+  var PRONUNCIA = { B: "Bê", I: "I", N: "Ene", G: "Gê", O: "Ó" };
+  var KEY = "bingoFamiliaV1";
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  var st = { drawn: [], voz: true, cartelas: [] };
+  try {
+    var salvo = JSON.parse(localStorage.getItem(KEY));
+    if (salvo && Array.isArray(salvo.drawn)) {
+      st.drawn = salvo.drawn.filter(function (n) { return Number.isInteger(n) && n >= 1 && n <= 75; });
+      if (typeof salvo.voz === "boolean") st.voz = salvo.voz;
+      if (Array.isArray(salvo.cartelas)) st.cartelas = salvo.cartelas;
+    }
+  } catch (e) {}
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {}
+  }
+
+  function letra(n) {
+    return LETRAS[Math.floor((n - 1) / 15)];
+  }
+
+  function formatar(n) {
+    return letra(n) + "-" + n;
+  }
+
+  var toastTimer = null;
+  function showToast(msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2600);
+  }
+
+  /* Áudio sutil (Web Audio API, 100% offline) */
+  var audioCtx = null;
+  function getAudio() {
+    if (!audioCtx) {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+
+  function tocarTick() {
+    if (!st.voz) return;
+    try {
+      var ctx = getAudio();
+      if (!ctx) return;
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.value = 520 + Math.random() * 240;
+      gain.gain.setValueAtTime(0.06, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.045);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.05);
+    } catch (e) {}
+  }
+
+  function tocarSino() {
+    if (!st.voz) return;
+    try {
+      var ctx = getAudio();
+      if (!ctx) return;
+      [523.25, 659.25, 783.99].forEach(function (freq, idx) {
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        var start = ctx.currentTime + idx * 0.07;
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.11, start);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.32);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.34);
+      });
+    } catch (e) {}
+  }
+
+  /* Voz em português do Brasil */
+  var vozesDisponiveis = [];
+  function carregarVozes() {
+    if (!window.speechSynthesis) return;
+    vozesDisponiveis = speechSynthesis.getVoices() || [];
+  }
+  carregarVozes();
+  if (window.speechSynthesis && "onvoiceschanged" in speechSynthesis) {
+    speechSynthesis.onvoiceschanged = carregarVozes;
+  }
+
+  function escolherVozPtBr() {
+    if (!vozesDisponiveis.length) carregarVozes();
+    var br = vozesDisponiveis.filter(function (v) { return /^pt[-_]BR/i.test(v.lang); });
+    if (br.length) return br[0];
+    var pt = vozesDisponiveis.filter(function (v) { return /^pt/i.test(v.lang); });
+    return pt.length ? pt[0] : null;
+  }
+
+  function falar(n) {
+    if (!st.voz || !window.speechSynthesis) return;
+    var l = letra(n);
+    var u = new SpeechSynthesisUtterance(PRONUNCIA[l] + ", " + n);
+    u.lang = "pt-BR";
+    u.rate = 0.88;
+    var voz = escolherVozPtBr();
+    if (voz) u.voice = voz;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  }
+
+  /* Confetes leves */
+  function soltarConfetes() {
+    var layer = $("confetti-layer");
+    layer.innerHTML = "";
+    var cores = ["#ef4444", "#f97316", "#facc15", "#22c55e", "#3b82f6", "#a855f7", "#ffffff"];
+    for (var i = 0; i < 32; i++) {
+      var p = document.createElement("div");
+      p.className = "confetti";
+      p.style.left = Math.random() * 100 + "vw";
+      p.style.background = cores[i % cores.length];
+      p.style.animationDelay = (Math.random() * 0.25) + "s";
+      p.style.animationDuration = (1.3 + Math.random() * 0.9) + "s";
+      layer.appendChild(p);
+    }
+    setTimeout(function () { layer.innerHTML = ""; }, 2400);
+  }
+
+  /* Montagem do quadro de 75 números */
+  var cells = {};
+  (function montarQuadro() {
+    var bd = $("board");
+    LETRAS.forEach(function (l, i) {
+      var col = document.createElement("div");
+      col.className = "col";
+      col.style.setProperty("--c", CORES[l]);
+      var head = document.createElement("div");
+      head.className = "col-head";
+      head.textContent = l;
+      col.appendChild(head);
+
+      for (var k = 1; k <= 15; k++) {
+        var n = i * 15 + k;
+        var d = document.createElement("div");
+        d.className = "cell";
+        d.textContent = n;
+        d.style.setProperty("--c", CORES[l]);
+        col.appendChild(d);
+        cells[n] = d;
+      }
+      bd.appendChild(col);
+    });
+  })();
+
+  function atualizarBola(elBall, elL, elN, n) {
+    if (!n) {
+      elBall.style.setProperty("--c", "#6366f1");
+      elL.textContent = "BINGO";
+      elN.textContent = "--";
+      return;
+    }
+    var l = letra(n);
+    elBall.style.setProperty("--c", CORES[l]);
+    elL.textContent = l;
+    elN.textContent = n;
+  }
+
+  function render() {
+    var ultimo = st.drawn.length ? st.drawn[st.drawn.length - 1] : null;
+    for (var n = 1; n <= 75; n++) {
+      var sorteado = st.drawn.indexOf(n) > -1;
+      cells[n].classList.toggle("on", sorteado);
+      cells[n].classList.toggle("latest", n === ultimo);
+    }
+
+    atualizarBola($("ball"), $("bl"), $("bn"), ultimo);
+    $("current-badge").textContent = ultimo ? ("Número atual: " + formatar(ultimo)) : "Pronto para começar!";
+
+    var qtd = st.drawn.length;
+    $("total").textContent = qtd;
+    $("restam").textContent = 75 - qtd;
+    $("progress-fill").style.width = ((qtd / 75) * 100).toFixed(1) + "%";
+
+    var ultimos = st.drawn.slice(-5).reverse();
+    $("last").innerHTML = ultimos.length
+      ? ultimos.map(function (num) {
+          var l = letra(num);
+          return '<div class="chip" style="--c:' + CORES[l] + '">' + l + "-" + num + "</div>";
+        }).join("")
+      : '<span style="opacity:.65;font-size:.95rem">Nenhum número chamado ainda</span>';
+
+    $("voz").textContent = st.voz ? "🔊 Voz: ligada" : "🔇 Voz: desligada";
+    $("repetir").disabled = !ultimo || busy;
+    $("sortear").disabled = qtd >= 75 || busy;
+    $("sortear").textContent = qtd >= 75 ? "FIM DO JOGO!" : "SORTEAR";
+  }
+
+  /* Sorteio com destaque central */
+  var busy = false;
+  var closeTimer = null;
+
+  function fecharOverlay() {
+    clearTimeout(closeTimer);
+    var ov = $("draw-overlay");
+    ov.classList.remove("show", "spinning", "revealed");
+  }
+
+  $("draw-overlay").onclick = function () {
+    if (!busy) fecharOverlay();
+  };
+
+  function sortear() {
+    if (busy || st.drawn.length >= 75) return;
+
+    var restantes = [];
+    for (var i = 1; i <= 75; i++) {
+      if (st.drawn.indexOf(i) < 0) restantes.push(i);
+    }
+    var escolhido = restantes[Math.floor(Math.random() * restantes.length)];
+
+    busy = true;
+    render();
+    clearTimeout(closeTimer);
+
+    var ov = $("draw-overlay");
+    ov.classList.remove("revealed");
+    ov.classList.add("show", "spinning");
+    $("overlay-label").textContent = "Sorteando...";
+    $("overlay-hint").textContent = "";
+
+    var giro = setInterval(function () {
+      var fake = Math.floor(Math.random() * 75) + 1;
+      atualizarBola($("big-ball"), $("obl"), $("obn"), fake);
+      tocarTick();
+    }, 85);
+
+    setTimeout(function () {
+      clearInterval(giro);
+      ov.classList.remove("spinning");
+      atualizarBola($("big-ball"), $("obl"), $("obn"), escolhido);
+      void $("big-ball").offsetWidth;
+      ov.classList.add("revealed");
+
+      $("overlay-label").textContent = formatar(escolhido);
+      $("overlay-hint").textContent = "Toque em qualquer lugar para voltar ao quadro";
+
+      st.drawn.push(escolhido);
+      save();
+      busy = false;
+      render();
+      tocarSino();
+      soltarConfetes();
+      setTimeout(function () { falar(escolhido); }, 180);
+
+      closeTimer = setTimeout(fecharOverlay, 2400);
+    }, 1500);
+  }
+
+  $("sortear").onclick = sortear;
+
+  $("repetir").onclick = function () {
+    if (!st.drawn.length) return;
+    var ultimo = st.drawn[st.drawn.length - 1];
+    if (!st.voz) {
+      showToast("Ligue a voz para ouvir o número.");
+      return;
+    }
+    falar(ultimo);
+    showToast("Repetindo: " + formatar(ultimo));
+  };
+
+  $("voz").onclick = function () {
+    st.voz = !st.voz;
+    if (!st.voz && window.speechSynthesis) speechSynthesis.cancel();
+    save();
+    render();
+  };
+
+  /* Abas */
+  function abrirAba(nome) {
+    var ehJogo = nome === "jogo";
+    $("tab-jogo").classList.toggle("active", ehJogo);
+    $("tab-cartelas").classList.toggle("active", !ehJogo);
+    $("view-jogo").classList.toggle("active", ehJogo);
+    $("view-cartelas").classList.toggle("active", !ehJogo);
+    document.body.classList.toggle("tv-fit", ehJogo);
+  }
+  $("tab-jogo").onclick = function () { abrirAba("jogo"); };
+  $("tab-cartelas").onclick = function () { abrirAba("cartelas"); };
+
+  /* Atalho Espaço na aba Jogo (ótimo para TV com teclado) */
+  document.addEventListener("keydown", function (e) {
+    if (e.code === "Escape") {
+      fecharOverlay();
+      $("modal").classList.remove("show");
+      return;
+    }
+    if (e.code === "Space" && $("view-jogo").classList.contains("active") && !$("modal").classList.contains("show")) {
+      var tag = (e.target && e.target.tagName) || "";
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || tag === "BUTTON") return;
+      e.preventDefault();
+      if ($("draw-overlay").classList.contains("show") && !busy) {
+        fecharOverlay();
+      } else {
+        sortear();
+      }
+    }
+  });
+
+  /* Modal de Novo Jogo */
+  $("novo").onclick = function () {
+    if (busy) return;
+    if (!st.drawn.length) {
+      showToast("O jogo já está zerado.");
+      return;
+    }
+    $("modal").classList.add("show");
+  };
+
+  $("nao").onclick = function () { $("modal").classList.remove("show"); };
+  $("modal").onclick = function (e) { if (e.target === $("modal")) $("modal").classList.remove("show"); };
+
+  $("sim").onclick = function () {
+    $("modal").classList.remove("show");
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    st.drawn = [];
+    save();
+    render();
+    showToast("Novo jogo iniciado!");
+  };
+
+  /* Gerador de Cartelas */
+  function sortearSemRepetir(lista, qtd) {
+    var copia = lista.slice();
+    var res = [];
+    while (res.length < qtd) {
+      res.push(copia.splice(Math.floor(Math.random() * copia.length), 1)[0]);
+    }
+    return res.sort(function (a, b) { return a - b; });
+  }
+
+  function criarCartela() {
+    return LETRAS.map(function (_, i) {
+      var faixa = [];
+      for (var k = 1; k <= 15; k++) faixa.push(i * 15 + k);
+      return sortearSemRepetir(faixa, 5);
+    });
+  }
+
+  function renderCartelaHtml(cols, idx) {
+    var h = '<div class="cart">' +
+      '<div class="cart-header"><span>BINGO DA FAMÍLIA #' + (idx + 1) + '</span><span class="cart-name">Nome: </span></div>' +
+      '<table><thead><tr>' + LETRAS.map(function (l) { return "<th>" + l + "</th>"; }).join("") + "</tr></thead><tbody>";
+
+    for (var r = 0; r < 5; r++) {
+      h += "<tr>";
+      for (var c = 0; c < 5; c++) {
+        if (r === 2 && c === 2) {
+          h += '<td class="free" aria-label="Espaço livre">★</td>';
+        } else {
+          h += "<td>" + cols[c][r] + "</td>";
+        }
+      }
+      h += "</tr>";
+    }
+    return h + "</tbody></table></div>";
+  }
+
+  function mostrarCartelas() {
+    if (!st.cartelas.length) {
+      $("folha").innerHTML = '<div class="empty-state">Escolha a quantidade acima e clique em <strong>Gerar cartelas</strong> para criar cartelas prontas para imprimir.</div>';
+      $("print-area").innerHTML = "";
+      $("imprimir").disabled = true;
+      return;
+    }
+    var html = st.cartelas.map(renderCartelaHtml).join("");
+    $("folha").innerHTML = '<div class="cartelas-grid">' + html + "</div>";
+    $("print-area").innerHTML = html;
+    $("imprimir").disabled = false;
+  }
+
+  function ajustarQtd(delta) {
+    var v = parseInt($("qtd").value, 10) || 4;
+    v = Math.min(20, Math.max(1, v + delta));
+    $("qtd").value = v;
+  }
+
+  $("qtd-menos").onclick = function () { ajustarQtd(-1); };
+  $("qtd-mais").onclick = function () { ajustarQtd(1); };
+
+  $("gerar").onclick = function () {
+    var q = parseInt($("qtd").value, 10);
+    if (!(q >= 1)) q = 1;
+    if (q > 20) q = 20;
+    $("qtd").value = q;
+
+    st.cartelas = [];
+    for (var i = 0; i < q; i++) st.cartelas.push(criarCartela());
+    save();
+    mostrarCartelas();
+    showToast(q === 1 ? "1 cartela gerada!" : (q + " cartelas geradas!"));
+  };
+
+  $("imprimir").onclick = function () {
+    if (!st.cartelas.length) {
+      showToast("Gere as cartelas primeiro.");
+      return;
+    }
+    $("print-area").className = $("porpag").value;
+    window.print();
+  };
+
+  render();
+  mostrarCartelas();
+})();
+</script>
+</body>
+</html>
